@@ -13,6 +13,17 @@ import { format, addDays, getDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { z } from 'zod';
+
+// Validation schema for booking form
+const bookingSchema = z.object({
+  name: z.string()
+    .min(2, 'Nome deve ter pelo menos 2 caracteres')
+    .max(100, 'Nome deve ter no máximo 100 caracteres')
+    .regex(/^[a-zA-ZÀ-ÿ\s]+$/, 'Nome contém caracteres inválidos'),
+  phone: z.string()
+    .regex(/^\+\d{2}\s\d{2}\s\d{4,5}-\d{4}$/, 'Formato de telefone inválido (ex: +55 11 99999-9999)')
+});
 
 const formatPhone = (value: string) => {
   const numbers = value.replace(/\D/g, '');
@@ -92,13 +103,30 @@ const BookingSection = () => {
       return;
     }
 
+    // Validate inputs with zod schema
+    const validationResult = bookingSchema.safeParse({ name: name.trim(), phone });
+    
+    if (!validationResult.success) {
+      const firstError = validationResult.error.errors[0];
+      toast({
+        title: 'Dados inválidos',
+        description: firstError.message,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const validatedData = validationResult.data;
     setIsSubmitting(true);
 
     try {
-      // Create or find customer
+      // Create or find customer with validated/sanitized data
       const { data: customer, error: customerError } = await supabase
         .from('customers')
-        .insert({ name, phone })
+        .insert({ 
+          name: validatedData.name.trim(), 
+          phone: validatedData.phone 
+        })
         .select()
         .single();
 
@@ -193,6 +221,7 @@ const BookingSection = () => {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Seu nome"
                   className="bg-input border-border"
+                  maxLength={100}
                 />
               </div>
 
@@ -204,6 +233,7 @@ const BookingSection = () => {
                   onChange={handlePhoneChange}
                   placeholder="+55 11 99999-9999"
                   className="bg-input border-border"
+                  maxLength={19}
                 />
               </div>
 
