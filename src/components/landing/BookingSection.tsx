@@ -120,13 +120,20 @@ const BookingSection = () => {
     setIsSubmitting(true);
 
     try {
-      // Create or find customer with validated/sanitized data
+      // Create or find customer with validated/sanitized data using upsert
+      // This handles duplicate phone numbers by updating the existing customer
       const { data: customer, error: customerError } = await supabase
         .from('customers')
-        .insert({ 
-          name: validatedData.name.trim(), 
-          phone: validatedData.phone 
-        })
+        .upsert(
+          { 
+            name: validatedData.name.trim(), 
+            phone: validatedData.phone 
+          },
+          { 
+            onConflict: 'phone',
+            ignoreDuplicates: false 
+          }
+        )
         .select()
         .single();
 

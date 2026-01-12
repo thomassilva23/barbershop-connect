@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Navigate, Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
@@ -37,7 +39,22 @@ const AdminLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
 
-  if (loading) {
+  // Check if the authenticated user is an admin using server-side RPC
+  const { data: isAdmin, isLoading: isAdminLoading } = useQuery({
+    queryKey: ['check-admin', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('check_admin_access');
+      if (error) {
+        console.error('Admin check failed');
+        return false;
+      }
+      return data === true;
+    },
+    enabled: !!user,
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+  });
+
+  if (loading || isAdminLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -45,7 +62,7 @@ const AdminLayout = () => {
     );
   }
 
-  if (!user) {
+  if (!user || !isAdmin) {
     return <Navigate to="/auth" replace />;
   }
 
