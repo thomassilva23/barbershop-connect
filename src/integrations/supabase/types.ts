@@ -76,6 +76,7 @@ export type Database = {
           created_at: string
           customer_id: string
           id: string
+          notification_sent_at: string | null
           reminder_sent: boolean
           service_id: string
           status: string
@@ -88,6 +89,7 @@ export type Database = {
           created_at?: string
           customer_id: string
           id?: string
+          notification_sent_at?: string | null
           reminder_sent?: boolean
           service_id: string
           status?: string
@@ -100,6 +102,7 @@ export type Database = {
           created_at?: string
           customer_id?: string
           id?: string
+          notification_sent_at?: string | null
           reminder_sent?: boolean
           service_id?: string
           status?: string

@@ -156,29 +156,8 @@ const BookingSection = () => {
 
       if (appointmentError) throw appointmentError;
 
-      // Get service and collaborator names for notification
-      const selectedServiceData = services?.find(s => s.id === selectedService);
-      const selectedCollaboratorData = collaborators?.find(c => c.id === selectedCollaborator);
-
-      // Send email and WhatsApp notification
-      try {
-        await supabase.functions.invoke('send-booking-notification', {
-          body: {
-            customerName: validatedData.name,
-            customerEmail: validatedData.email,
-            customerPhone: validatedData.phone,
-            serviceName: selectedServiceData?.name || 'Serviço',
-            collaboratorName: selectedCollaboratorData?.name || 'Profissional',
-            appointmentDate: format(selectedDate, 'yyyy-MM-dd'),
-            appointmentTime: selectedTime,
-            barbershopName: 'Barbearia', // TODO: Get from settings
-          },
-        });
-        console.log('Booking notification sent successfully');
-      } catch (notificationError) {
-        console.error('Error sending notification:', notificationError);
-        // Don't fail the booking if notification fails
-      }
+      // Notification is now sent automatically via database trigger
+      // No client-side invocation needed
 
       setIsSuccess(true);
       toast({
