@@ -14,6 +14,7 @@ import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { z } from 'zod';
+import { useScrollAnimation } from '@/hooks/useScrollAnimation';
 
 // Validation schema for booking form
 const bookingSchema = z.object({
@@ -39,6 +40,7 @@ const BookingSection = () => {
   const { data: collaborators } = useCollaborators();
   const { data: services } = useServices();
   const { toast } = useToast();
+  const { ref, isVisible } = useScrollAnimation({ threshold: 0.1 });
   
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+55 ');
@@ -211,166 +213,178 @@ const BookingSection = () => {
   }
 
   return (
-    <section id="agendamento" className="py-20 bg-background">
+    <section id="agendamento" className="py-20 bg-background" ref={ref}>
       <div className="container mx-auto px-4">
-        <div className="text-center mb-12">
+        <div 
+          className={cn(
+            "text-center mb-12 transition-all duration-700 ease-out",
+            isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+          )}
+        >
           <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-4">
             Agende seu Horário
           </h2>
           <div className="w-20 h-1 bg-primary rounded mx-auto" />
         </div>
 
-        <Card className="max-w-xl mx-auto bg-card border-border">
-          <CardHeader>
-            <CardTitle className="text-center text-foreground">
-              Preencha seus dados
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="name">Nome completo</Label>
-                <Input
-                  id="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Seu nome"
-                  className="bg-input border-border"
-                  maxLength={100}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="phone">Telefone</Label>
-                <Input
-                  id="phone"
-                  value={phone}
-                  onChange={handlePhoneChange}
-                  placeholder="+55 11 99999-9999"
-                  className="bg-input border-border"
-                  maxLength={19}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="email">E-mail</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  className="bg-input border-border"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Serviço</Label>
-                <Select value={selectedService} onValueChange={setSelectedService}>
-                  <SelectTrigger className="bg-input border-border">
-                    <SelectValue placeholder="Selecione o serviço" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-popover border-border">
-                    {services?.map((service) => (
-                      <SelectItem key={service.id} value={service.id}>
-                        {service.name} - R$ {Number(service.price).toFixed(2)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Profissional</Label>
-                <Select value={selectedCollaborator} onValueChange={(value) => {
-                  setSelectedCollaborator(value);
-                  setSelectedTime('');
-                }}>
-                  <SelectTrigger className="bg-input border-border">
-                    <SelectValue placeholder="Selecione o profissional" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-popover border-border">
-                    {collaborators?.map((collaborator) => (
-                      <SelectItem key={collaborator.id} value={collaborator.id}>
-                        {collaborator.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Data</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal bg-input border-border",
-                        !selectedDate && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {selectedDate ? format(selectedDate, "PPP", { locale: ptBR }) : "Selecione a data"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 bg-popover border-border" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={selectedDate}
-                      onSelect={(date) => {
-                        setSelectedDate(date);
-                        setSelectedTime('');
-                      }}
-                      disabled={(date) => date < new Date() || date > addDays(new Date(), 30)}
-                      initialFocus
-                      locale={ptBR}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-
-              {selectedCollaborator && selectedDate && (
+        <div 
+          className={cn(
+            "transition-all duration-700 ease-out delay-200",
+            isVisible ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-12 scale-95"
+          )}
+        >
+          <Card className="max-w-xl mx-auto bg-card border-border">
+            <CardHeader>
+              <CardTitle className="text-center text-foreground">
+                Preencha seus dados
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="space-y-2">
-                  <Label>Horário</Label>
-                  <Select value={selectedTime} onValueChange={setSelectedTime}>
+                  <Label htmlFor="name">Nome completo</Label>
+                  <Input
+                    id="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Seu nome"
+                    className="bg-input border-border"
+                    maxLength={100}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="phone">Telefone</Label>
+                  <Input
+                    id="phone"
+                    value={phone}
+                    onChange={handlePhoneChange}
+                    placeholder="+55 11 99999-9999"
+                    className="bg-input border-border"
+                    maxLength={19}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="email">E-mail</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    className="bg-input border-border"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Serviço</Label>
+                  <Select value={selectedService} onValueChange={setSelectedService}>
                     <SelectTrigger className="bg-input border-border">
-                      <SelectValue placeholder="Selecione o horário" />
+                      <SelectValue placeholder="Selecione o serviço" />
                     </SelectTrigger>
                     <SelectContent className="bg-popover border-border">
-                      {timeSlots.length > 0 ? (
-                        timeSlots.map((time) => (
-                          <SelectItem key={time} value={time}>
-                            {time}
-                          </SelectItem>
-                        ))
-                      ) : (
-                        <SelectItem value="none" disabled>
-                          Nenhum horário disponível
+                      {services?.map((service) => (
+                        <SelectItem key={service.id} value={service.id}>
+                          {service.name} - R$ {Number(service.price).toFixed(2)}
                         </SelectItem>
-                      )}
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
-              )}
 
-              <Button
-                type="submit"
-                className="w-full bg-primary text-primary-foreground hover:bg-primary/90 gold-glow"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Agendando...
-                  </>
-                ) : (
-                  'Confirmar Agendamento'
+                <div className="space-y-2">
+                  <Label>Profissional</Label>
+                  <Select value={selectedCollaborator} onValueChange={(value) => {
+                    setSelectedCollaborator(value);
+                    setSelectedTime('');
+                  }}>
+                    <SelectTrigger className="bg-input border-border">
+                      <SelectValue placeholder="Selecione o profissional" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-popover border-border">
+                      {collaborators?.map((collaborator) => (
+                        <SelectItem key={collaborator.id} value={collaborator.id}>
+                          {collaborator.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Data</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal bg-input border-border",
+                          !selectedDate && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {selectedDate ? format(selectedDate, "PPP", { locale: ptBR }) : "Selecione a data"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 bg-popover border-border" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={(date) => {
+                          setSelectedDate(date);
+                          setSelectedTime('');
+                        }}
+                        disabled={(date) => date < new Date() || date > addDays(new Date(), 30)}
+                        initialFocus
+                        locale={ptBR}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                {selectedCollaborator && selectedDate && (
+                  <div className="space-y-2">
+                    <Label>Horário</Label>
+                    <Select value={selectedTime} onValueChange={setSelectedTime}>
+                      <SelectTrigger className="bg-input border-border">
+                        <SelectValue placeholder="Selecione o horário" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover border-border">
+                        {timeSlots.length > 0 ? (
+                          timeSlots.map((time) => (
+                            <SelectItem key={time} value={time}>
+                              {time}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="none" disabled>
+                            Nenhum horário disponível
+                          </SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+
+                <Button
+                  type="submit"
+                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90 gold-glow"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Agendando...
+                    </>
+                  ) : (
+                    'Confirmar Agendamento'
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </section>
   );

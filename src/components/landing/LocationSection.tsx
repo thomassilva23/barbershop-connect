@@ -1,9 +1,12 @@
 import { useLocation } from '@/hooks/useBarbershopData';
 import { Skeleton } from '@/components/ui/skeleton';
-import { MapPin, Clock, Phone } from 'lucide-react';
+import { MapPin, Clock } from 'lucide-react';
+import { useScrollAnimation } from '@/hooks/useScrollAnimation';
+import { cn } from '@/lib/utils';
 
 const LocationSection = () => {
   const { data: location, isLoading } = useLocation();
+  const { ref, isVisible } = useScrollAnimation({ threshold: 0.15 });
 
   if (isLoading) {
     return (
@@ -34,9 +37,14 @@ const LocationSection = () => {
   const displayLocation = location || defaultLocation;
 
   return (
-    <section id="localizacao" className="py-20 bg-card">
+    <section id="localizacao" className="py-20 bg-card" ref={ref}>
       <div className="container mx-auto px-4">
-        <div className="text-center mb-12">
+        <div 
+          className={cn(
+            "text-center mb-12 transition-all duration-700 ease-out",
+            isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+          )}
+        >
           <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-4">
             Onde Estamos
           </h2>
@@ -44,7 +52,13 @@ const LocationSection = () => {
         </div>
 
         <div className="grid md:grid-cols-2 gap-12 items-center max-w-6xl mx-auto">
-          <div className="relative h-96 rounded-lg overflow-hidden shadow-2xl">
+          <div 
+            className={cn(
+              "relative h-96 rounded-lg overflow-hidden shadow-2xl transition-all duration-700 ease-out",
+              isVisible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-12"
+            )}
+            style={{ transitionDelay: isVisible ? '200ms' : '0ms' }}
+          >
             {displayLocation.google_maps_url ? (
               <iframe
                 src={displayLocation.google_maps_url}
@@ -63,7 +77,13 @@ const LocationSection = () => {
             )}
           </div>
 
-          <div className="space-y-8">
+          <div 
+            className={cn(
+              "space-y-8 transition-all duration-700 ease-out",
+              isVisible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-12"
+            )}
+            style={{ transitionDelay: isVisible ? '400ms' : '0ms' }}
+          >
             <div className="flex items-start gap-4">
               <div className="p-3 bg-primary/10 rounded-lg">
                 <MapPin className="h-6 w-6 text-primary" />

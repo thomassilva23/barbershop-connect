@@ -8,9 +8,12 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
+import { useScrollAnimation } from '@/hooks/useScrollAnimation';
+import { cn } from '@/lib/utils';
 
 const ServicesSection = () => {
   const { data: services, isLoading } = useServices();
+  const { ref, isVisible } = useScrollAnimation({ threshold: 0.1 });
 
   if (isLoading) {
     return (
@@ -36,50 +39,62 @@ const ServicesSection = () => {
   const displayServices = services?.length ? services : defaultServices;
 
   return (
-    <section id="servicos" className="py-20 bg-background">
+    <section id="servicos" className="py-20 bg-background" ref={ref}>
       <div className="container mx-auto px-4">
-        <div className="text-center mb-12">
+        <div 
+          className={cn(
+            "text-center mb-12 transition-all duration-700 ease-out",
+            isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+          )}
+        >
           <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-4">
             Nossos Serviços
           </h2>
           <div className="w-20 h-1 bg-primary rounded mx-auto" />
         </div>
 
-        <Carousel
-          opts={{ align: 'start', loop: true }}
-          className="w-full max-w-6xl mx-auto"
+        <div 
+          className={cn(
+            "transition-all duration-700 ease-out delay-300",
+            isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-12"
+          )}
         >
-          <CarouselContent className="-ml-4">
-            {displayServices.map((service) => (
-              <CarouselItem key={service.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
-                <Card className="bg-card border-border hover:border-primary transition-all duration-300 group overflow-hidden h-full">
-                  <div className="relative h-48 overflow-hidden">
-                    <img
-                      src={service.image_url || 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=400&q=80'}
-                      alt={service.name}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
-                    <div className="absolute bottom-4 right-4 bg-primary text-primary-foreground px-3 py-1 rounded-full font-bold">
-                      R$ {Number(service.price).toFixed(2)}
+          <Carousel
+            opts={{ align: 'start', loop: true }}
+            className="w-full max-w-6xl mx-auto"
+          >
+            <CarouselContent className="-ml-4">
+              {displayServices.map((service) => (
+                <CarouselItem key={service.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
+                  <Card className="bg-card border-border hover:border-primary transition-all duration-300 group overflow-hidden h-full">
+                    <div className="relative h-48 overflow-hidden">
+                      <img
+                        src={service.image_url || 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=400&q=80'}
+                        alt={service.name}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
+                      <div className="absolute bottom-4 right-4 bg-primary text-primary-foreground px-3 py-1 rounded-full font-bold">
+                        R$ {Number(service.price).toFixed(2)}
+                      </div>
                     </div>
-                  </div>
-                  <CardHeader>
-                    <CardTitle className="text-xl text-foreground">{service.name}</CardTitle>
-                    <CardDescription className="text-muted-foreground">
-                      {service.duration_minutes} minutos
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-muted-foreground">{service.description}</p>
-                  </CardContent>
-                </Card>
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-          <CarouselPrevious className="left-0 bg-card/80 border-primary text-primary hover:bg-primary hover:text-primary-foreground" />
-          <CarouselNext className="right-0 bg-card/80 border-primary text-primary hover:bg-primary hover:text-primary-foreground" />
-        </Carousel>
+                    <CardHeader>
+                      <CardTitle className="text-xl text-foreground">{service.name}</CardTitle>
+                      <CardDescription className="text-muted-foreground">
+                        {service.duration_minutes} minutos
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-muted-foreground">{service.description}</p>
+                    </CardContent>
+                  </Card>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious className="left-0 bg-card/80 border-primary text-primary hover:bg-primary hover:text-primary-foreground" />
+            <CarouselNext className="right-0 bg-card/80 border-primary text-primary hover:bg-primary hover:text-primary-foreground" />
+          </Carousel>
+        </div>
       </div>
     </section>
   );
