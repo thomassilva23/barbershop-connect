@@ -22,7 +22,9 @@ const bookingSchema = z.object({
     .max(100, 'Nome deve ter no máximo 100 caracteres')
     .regex(/^[a-zA-ZÀ-ÿ\s]+$/, 'Nome contém caracteres inválidos'),
   phone: z.string()
-    .regex(/^\+\d{2}\s\d{2}\s\d{4,5}-\d{4}$/, 'Formato de telefone inválido (ex: +55 11 99999-9999)')
+    .regex(/^\+\d{2}\s\d{2}\s\d{4,5}-\d{4}$/, 'Formato de telefone inválido (ex: +55 11 99999-9999)'),
+  email: z.string()
+    .email('Formato de e-mail inválido')
 });
 
 const formatPhone = (value: string) => {
@@ -40,6 +42,7 @@ const BookingSection = () => {
   
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+55 ');
+  const [email, setEmail] = useState('');
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [selectedTime, setSelectedTime] = useState('');
   const [selectedCollaborator, setSelectedCollaborator] = useState('');
@@ -94,7 +97,7 @@ const BookingSection = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!name || !phone || !selectedDate || !selectedTime || !selectedCollaborator || !selectedService) {
+    if (!name || !phone || !email || !selectedDate || !selectedTime || !selectedCollaborator || !selectedService) {
       toast({
         title: 'Campos obrigatórios',
         description: 'Por favor, preencha todos os campos.',
@@ -104,7 +107,7 @@ const BookingSection = () => {
     }
 
     // Validate inputs with zod schema
-    const validationResult = bookingSchema.safeParse({ name: name.trim(), phone });
+    const validationResult = bookingSchema.safeParse({ name: name.trim(), phone, email: email.trim() });
     
     if (!validationResult.success) {
       const firstError = validationResult.error.errors[0];
@@ -127,7 +130,8 @@ const BookingSection = () => {
         .upsert(
           { 
             name: validatedData.name.trim(), 
-            phone: validatedData.phone 
+            phone: validatedData.phone,
+            email: validatedData.email.toLowerCase() 
           },
           { 
             onConflict: 'phone',
@@ -152,16 +156,41 @@ const BookingSection = () => {
 
       if (appointmentError) throw appointmentError;
 
+      // Get service and collaborator names for notification
+      const selectedServiceData = services?.find(s => s.id === selectedService);
+      const selectedCollaboratorData = collaborators?.find(c => c.id === selectedCollaborator);
+
+      // Send email and WhatsApp notification
+      try {
+        await supabase.functions.invoke('send-booking-notification', {
+          body: {
+            customerName: validatedData.name,
+            customerEmail: validatedData.email,
+            customerPhone: validatedData.phone,
+            serviceName: selectedServiceData?.name || 'Serviço',
+            collaboratorName: selectedCollaboratorData?.name || 'Profissional',
+            appointmentDate: format(selectedDate, 'yyyy-MM-dd'),
+            appointmentTime: selectedTime,
+            barbershopName: 'Barbearia', // TODO: Get from settings
+          },
+        });
+        console.log('Booking notification sent successfully');
+      } catch (notificationError) {
+        console.error('Error sending notification:', notificationError);
+        // Don't fail the booking if notification fails
+      }
+
       setIsSuccess(true);
       toast({
         title: 'Agendamento realizado!',
-        description: 'Você receberá uma confirmação em breve.',
+        description: 'Você receberá uma confirmação por e-mail em breve.',
       });
 
       // Reset form
       setTimeout(() => {
         setName('');
         setPhone('+55 ');
+        setEmail('');
         setSelectedDate(undefined);
         setSelectedTime('');
         setSelectedCollaborator('');
@@ -241,6 +270,18 @@ const BookingSection = () => {
                   placeholder="+55 11 99999-9999"
                   className="bg-input border-border"
                   maxLength={19}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="email">E-mail</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="seu@email.com"
+                  className="bg-input border-border"
                 />
               </div>
 
