@@ -1,9 +1,12 @@
 import { useAboutUs } from '@/hooks/useBarbershopData';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Scissors } from 'lucide-react';
+import { useScrollAnimation } from '@/hooks/useScrollAnimation';
+import { cn } from '@/lib/utils';
 
 const AboutSection = () => {
   const { data: about, isLoading } = useAboutUs();
+  const { ref, isVisible } = useScrollAnimation({ threshold: 0.15 });
 
   if (isLoading) {
     return (
@@ -30,10 +33,15 @@ const AboutSection = () => {
   const displayAbout = about || defaultAbout;
 
   return (
-    <section id="sobre" className="py-20 bg-card">
+    <section id="sobre" className="py-20 bg-card" ref={ref}>
       <div className="container mx-auto px-4">
         <div className="grid md:grid-cols-2 gap-12 items-center">
-          <div className="relative">
+          <div 
+            className={cn(
+              "relative transition-all duration-700 ease-out",
+              isVisible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-12"
+            )}
+          >
             <div className="absolute -inset-4 bg-gradient-to-r from-primary/20 to-accent/20 rounded-lg blur-xl" />
             <img
               src={displayAbout.image_url || defaultAbout.image_url}
@@ -41,7 +49,12 @@ const AboutSection = () => {
               className="relative w-full h-96 object-cover rounded-lg shadow-2xl"
             />
           </div>
-          <div className="space-y-6">
+          <div 
+            className={cn(
+              "space-y-6 transition-all duration-700 ease-out delay-200",
+              isVisible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-12"
+            )}
+          >
             <div className="flex items-center gap-3">
               <Scissors className="h-8 w-8 text-primary" />
               <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground">
