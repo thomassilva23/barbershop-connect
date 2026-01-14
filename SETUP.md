@@ -227,6 +227,43 @@ docker run -d -p 80:80 --name barbearia barbearia-app
 
 ---
 
+## 🔍 SEO e Performance
+
+### Estrutura de SEO Implementada
+
+O projeto inclui otimizações completas para SEO local:
+
+#### Componentes de SEO
+- **SEOHead**: Meta tags dinâmicas, Open Graph e Twitter Cards
+- **LocalBusinessSchema**: JSON-LD para Google Local Business
+- **WebsiteSchema**: Schema.org para o website
+- **BreadcrumbSchema**: Navegação estruturada
+
+#### Sitemap Dinâmico
+Edge Function disponível em:
+```
+/functions/v1/generate-sitemap?baseUrl=https://seudominio.com
+```
+
+#### Para Prerender (Indexação SPA)
+
+Opção 1 - **Prerender.io** (Recomendado para produção):
+1. Crie conta em [prerender.io](https://prerender.io)
+2. Configure middleware no servidor (Vercel/Netlify tem suporte nativo)
+
+Opção 2 - **Adicionar vite-plugin-ssr**:
+```bash
+npm install vite-plugin-ssr
+```
+
+#### Verificação de SEO
+Use estas ferramentas para validar:
+- [Google Rich Results Test](https://search.google.com/test/rich-results)
+- [Google PageSpeed Insights](https://pagespeed.web.dev/)
+- [Schema.org Validator](https://validator.schema.org/)
+
+---
+
 ## 📁 Estrutura do Projeto
 
 ```
@@ -234,6 +271,7 @@ docker run -d -p 80:80 --name barbearia barbearia-app
 │   ├── components/     # Componentes React reutilizáveis
 │   │   ├── landing/    # Componentes da página inicial
 │   │   ├── admin/      # Componentes do painel admin
+│   │   ├── seo/        # Componentes de SEO
 │   │   └── ui/         # Componentes de UI (shadcn)
 │   ├── pages/          # Páginas da aplicação
 │   ├── hooks/          # Hooks customizados
@@ -242,9 +280,10 @@ docker run -d -p 80:80 --name barbearia barbearia-app
 ├── supabase/
 │   ├── functions/      # Edge Functions
 │   └── migrations/     # Migrações do banco de dados
-├── public/             # Arquivos estáticos
+├── public/
+│   ├── robots.txt      # Configuração de crawlers
+│   └── sitemap.xml     # Mapa do site
 └── index.html          # HTML principal
-```
 
 ---
 
