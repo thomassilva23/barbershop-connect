@@ -49,22 +49,11 @@ export default defineConfig(({ mode }) => ({
     chunkSizeWarningLimit: 500,
     // CSS code splitting
     cssCodeSplit: true,
-    // Minification settings for better compression
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: mode === 'production',
-        drop_debugger: mode === 'production',
-      },
-    },
+    // Use esbuild for minification (faster, built-in)
+    minify: 'esbuild',
     // Source maps only in development
     sourcemap: mode === 'development',
     // Target modern browsers for smaller bundles
     target: 'es2020',
-  },
-  // Optimize dependencies
-  optimizeDeps: {
-    include: ['react', 'react-dom', 'react-router-dom'],
-    exclude: ['recharts'], // Lazy load charts
   },
 }));
