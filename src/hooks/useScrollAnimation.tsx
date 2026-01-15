@@ -15,6 +15,24 @@ export const useScrollAnimation = (options: UseScrollAnimationOptions = {}) => {
     const element = ref.current;
     if (!element) return;
 
+    // Check if element is already in viewport on mount
+    const checkInitialVisibility = () => {
+      const rect = element.getBoundingClientRect();
+      const windowHeight = window.innerHeight || document.documentElement.clientHeight;
+      const visibleThreshold = rect.height * threshold;
+      
+      if (rect.top < windowHeight - visibleThreshold && rect.bottom > visibleThreshold) {
+        setIsVisible(true);
+        if (triggerOnce) return true;
+      }
+      return false;
+    };
+
+    // If already visible, don't set up observer
+    if (checkInitialVisibility() && triggerOnce) {
+      return;
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
