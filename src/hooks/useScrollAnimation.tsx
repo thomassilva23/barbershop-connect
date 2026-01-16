@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface UseScrollAnimationOptions {
   threshold?: number;
@@ -6,83 +6,69 @@ interface UseScrollAnimationOptions {
   triggerOnce?: boolean;
 }
 
-type RootMargin = { top: number; bottom: number };
-
-const parseRootMargin = (rootMargin: string): RootMargin => {
-  // Supports: "10px" | "10px 0px" | "10px 0px 20px" | "10px 0px 20px 0px"
-  const parts = rootMargin
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((v) => (v.endsWith('px') ? Number(v.replace('px', '')) : 0))
-    .map((n) => (Number.isFinite(n) ? n : 0));
-
-  if (parts.length === 1) return { top: parts[0], bottom: parts[0] };
-  if (parts.length === 2) return { top: parts[0], bottom: parts[0] };
-  if (parts.length >= 3) return { top: parts[0], bottom: parts[2] };
-  return { top: 0, bottom: 0 };
-};
-
+/**
+ * Scroll-reveal helper.
+ *
+ * Important: some environments fail to fire IntersectionObserver/scroll events reliably.
+ * To prevent sections from staying hidden forever, we also do a short-lived polling loop.
+ */
 export const useScrollAnimation = (options: UseScrollAnimationOptions = {}) => {
   const { threshold = 0.1, rootMargin = '0px', triggerOnce = true } = options;
 
-  // Use HTMLElement so this ref can be attached to <section>, <div>, etc.
-  const ref = useRef<HTMLElement | null>(null);
+  const [node, setNode] = useState<HTMLElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const isVisibleRef = useRef(false);
+
+  const ref = useCallback((el: HTMLElement | null) => {
+    setNode(el);
+  }, []);
 
   useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
+    if (!node) return;
 
-    const margin = parseRootMargin(rootMargin);
+    let observer: IntersectionObserver | null = null;
+    let stopped = false;
 
-    const computeIsVisible = () => {
-      const rect = element.getBoundingClientRect();
-      const vh = window.innerHeight || document.documentElement.clientHeight;
-
-      // Consider element visible when it crosses a band inside the viewport.
-      const band = Math.max(0, Math.min(1, threshold)) * vh;
-      const viewTop = 0 - margin.top;
-      const viewBottom = vh + margin.bottom;
-
-      return rect.top < viewBottom - band && rect.bottom > viewTop + band;
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      observer?.disconnect();
+      window.removeEventListener('scroll', onScroll as any);
+      window.removeEventListener('resize', onScroll as any);
     };
 
-    let disconnected = false;
-    let observer: IntersectionObserver | null = null;
+    const computeIsInView = () => {
+      const rect = node.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      const vw = window.innerWidth || document.documentElement.clientWidth;
 
-    const disconnectAll = () => {
-      if (disconnected) return;
-      disconnected = true;
-      observer?.disconnect();
-      window.removeEventListener('scroll', onScroll, { capture: false } as any);
-      window.removeEventListener('resize', onScroll, { capture: false } as any);
+      // Basic viewport overlap check. IntersectionObserver handles threshold accurately,
+      // but this covers fallback/polling.
+      return rect.bottom > 0 && rect.right > 0 && rect.top < vh && rect.left < vw;
     };
 
     const update = () => {
-      const visibleNow = computeIsVisible();
-      setIsVisible((prev) => (prev === visibleNow ? prev : visibleNow));
+      const inView = computeIsInView();
 
-      if (visibleNow && triggerOnce) {
-        disconnectAll();
+      if (inView) {
+        isVisibleRef.current = true;
+        setIsVisible(true);
+        if (triggerOnce) stop();
+      } else if (!triggerOnce) {
+        isVisibleRef.current = false;
+        setIsVisible(false);
       }
     };
 
-    // Fallback: scroll/resize listeners (covers cases where IntersectionObserver is flaky/blocked)
-    let ticking = false;
     const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        ticking = false;
-        update();
-      });
+      requestAnimationFrame(update);
     };
 
+    // Fallback events
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
 
-    // Run once on mount (ensures we don't start hidden forever)
+    // First pass (prevents "hidden forever" on mount)
     update();
 
     // Primary mechanism: IntersectionObserver
@@ -90,24 +76,42 @@ export const useScrollAnimation = (options: UseScrollAnimationOptions = {}) => {
       observer = new IntersectionObserver(
         ([entry]) => {
           if (entry?.isIntersecting) {
+            isVisibleRef.current = true;
             setIsVisible(true);
-            if (triggerOnce) disconnectAll();
+            if (triggerOnce) stop();
           } else if (!triggerOnce) {
+            isVisibleRef.current = false;
             setIsVisible(false);
           }
         },
         { threshold, rootMargin }
       );
 
-      observer.observe(element);
+      observer.observe(node);
     }
 
+    // Safety hatch: short-lived polling to catch environments where neither IO nor
+    // scroll events fire (or layout shifts happen after mount).
+    const startedAt = Date.now();
+    const poll = window.setInterval(() => {
+      if (stopped) return;
+      update();
+      if (triggerOnce && isVisibleRef.current) {
+        window.clearInterval(poll);
+        return;
+      }
+      if (Date.now() - startedAt > 4000) {
+        window.clearInterval(poll);
+      }
+    }, 200);
+
     return () => {
+      window.clearInterval(poll);
       observer?.disconnect();
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scroll', onScroll as any);
+      window.removeEventListener('resize', onScroll as any);
     };
-  }, [threshold, rootMargin, triggerOnce]);
+  }, [node, threshold, rootMargin, triggerOnce]);
 
   return { ref, isVisible };
 };
