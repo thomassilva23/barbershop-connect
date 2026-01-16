@@ -125,41 +125,28 @@ const BookingSection = () => {
     setIsSubmitting(true);
 
     try {
-      // Create or find customer with validated/sanitized data using upsert
-      // This handles duplicate phone numbers by updating the existing customer
-      const { data: customer, error: customerError } = await supabase
-        .from('customers')
-        .upsert(
-          { 
-            name: validatedData.name.trim(), 
-            phone: validatedData.phone,
-            email: validatedData.email.toLowerCase() 
-          },
-          { 
-            onConflict: 'phone',
-            ignoreDuplicates: false 
-          }
-        )
-        .select()
-        .single();
+      // Call secure booking edge function instead of direct database access
+      const response = await supabase.functions.invoke('create-booking', {
+        body: {
+          name: validatedData.name.trim(),
+          phone: validatedData.phone,
+          email: validatedData.email.toLowerCase(),
+          collaboratorId: selectedCollaborator,
+          serviceId: selectedService,
+          appointmentDate: format(selectedDate, 'yyyy-MM-dd'),
+          appointmentTime: `${selectedTime}:00`,
+        },
+      });
 
-      if (customerError) throw customerError;
+      if (response.error) {
+        throw new Error(response.error.message || 'Erro ao criar agendamento');
+      }
 
-      // Create appointment
-      const { error: appointmentError } = await supabase
-        .from('appointments')
-        .insert({
-          customer_id: customer.id,
-          collaborator_id: selectedCollaborator,
-          service_id: selectedService,
-          appointment_date: format(selectedDate, 'yyyy-MM-dd'),
-          appointment_time: `${selectedTime}:00`,
-        });
+      const data = response.data;
 
-      if (appointmentError) throw appointmentError;
-
-      // Notification is now sent automatically via database trigger
-      // No client-side invocation needed
+      if (!data.success) {
+        throw new Error(data.error || 'Erro ao criar agendamento');
+      }
 
       setIsSuccess(true);
       toast({
@@ -178,13 +165,23 @@ const BookingSection = () => {
         setSelectedService('');
         setIsSuccess(false);
       }, 3000);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating appointment:', error);
-      toast({
-        title: 'Erro ao agendar',
-        description: 'Tente novamente mais tarde.',
-        variant: 'destructive',
-      });
+      
+      // Handle rate limiting error specifically
+      if (error.message?.includes('429') || error.message?.includes('Muitas tentativas')) {
+        toast({
+          title: 'Muitas tentativas',
+          description: 'Por favor, aguarde um momento antes de tentar novamente.',
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Erro ao agendar',
+          description: error.message || 'Tente novamente mais tarde.',
+          variant: 'destructive',
+        });
+      }
     } finally {
       setIsSubmitting(false);
     }

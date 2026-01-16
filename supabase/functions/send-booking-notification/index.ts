@@ -6,6 +6,9 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
+// Secret for authenticating internal calls (from database trigger)
+const FUNCTION_SECRET = Deno.env.get("NOTIFICATION_FUNCTION_SECRET");
+
 interface BookingNotificationRequest {
   customerName: string;
   customerEmail: string;
@@ -23,6 +26,21 @@ const handler = async (req: Request): Promise<Response> => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Authenticate request - only allow calls with valid function secret
+  // This prevents unauthorized direct calls to the function
+  const authHeader = req.headers.get("Authorization");
+  const providedSecret = authHeader?.replace("Bearer ", "");
+  
+  // If FUNCTION_SECRET is set, require authentication
+  // If not set, allow calls (for backward compatibility during transition)
+  if (FUNCTION_SECRET && providedSecret !== FUNCTION_SECRET) {
+    console.warn("Unauthorized notification request - missing or invalid secret");
+    return new Response(
+      JSON.stringify({ error: "Unauthorized" }),
+      { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
+    );
+  }
+
   try {
     const {
       customerName,
@@ -35,14 +53,8 @@ const handler = async (req: Request): Promise<Response> => {
       barbershopName,
     }: BookingNotificationRequest = await req.json();
 
-    console.log("Received booking notification request:", {
-      customerName,
-      customerEmail,
-      serviceName,
-      collaboratorName,
-      appointmentDate,
-      appointmentTime,
-    });
+    // Log minimal info to avoid PII exposure in logs
+    console.log("Processing booking notification for appointment");
 
     // Format date for display
     const formattedDate = new Date(appointmentDate).toLocaleDateString('pt-BR', {
@@ -72,29 +84,12 @@ Obrigado pela atenção, até mais!
 
     // FICTÍCIO: Simulating email sending
     // Em produção, usar Resend com RESEND_API_KEY
-    console.log("=== SIMULAÇÃO DE E-MAIL ===");
-    console.log("Para:", customerEmail);
-    console.log("Assunto:", emailSubject);
-    console.log("Corpo:", emailBody);
-    console.log("=== FIM E-MAIL ===");
+    // Avoid logging PII - only log that notification was processed
+    console.log("Email notification simulated for appointment");
 
     // FICTÍCIO: Simulating WhatsApp message
     // Em produção, usar API do WhatsApp Business (Twilio, MessageBird, etc.)
-    const whatsappMessage = `🔔 *${barbershopName} - Confirmação de Agendamento*
-
-Olá ${customerName}! Seu agendamento foi confirmado:
-
-📋 *Serviço:* ${serviceName}
-👤 *Profissional:* ${collaboratorName}
-📅 *Data:* ${formattedDate}
-🕐 *Horário:* ${appointmentTime}
-
-Ficaremos no seu aguardo!`;
-
-    console.log("=== SIMULAÇÃO DE WHATSAPP ===");
-    console.log("Para:", customerPhone);
-    console.log("Mensagem:", whatsappMessage);
-    console.log("=== FIM WHATSAPP ===");
+    console.log("WhatsApp notification simulated for appointment");
 
     return new Response(
       JSON.stringify({
