@@ -1,13 +1,11 @@
 import { useMemo } from 'react';
-import { useSettings, useLocation, useServices } from './useBarbershopData';
+import { usePublicSettings, useLocation, useServices } from './useBarbershopData';
 
 interface SEOData {
   isLoading: boolean;
   settings: {
     name: string;
     description: string;
-    phone?: string;
-    email?: string;
     logo?: string;
   };
   location: {
@@ -56,7 +54,8 @@ const extractCoordsFromMapUrl = (mapUrl?: string): { latitude?: number; longitud
 };
 
 export const useSEOData = (): SEOData => {
-  const { data: settingsData, isLoading: settingsLoading } = useSettings();
+  // Use public settings view - no sensitive data exposed
+  const { data: settingsData, isLoading: settingsLoading } = usePublicSettings();
   const { data: locationData, isLoading: locationLoading } = useLocation();
   const { data: servicesData, isLoading: servicesLoading } = useServices();
 
@@ -68,9 +67,7 @@ export const useSEOData = (): SEOData => {
       settings: {
         name: settingsData?.barbershop_name || 'Barbearia',
         description: `${settingsData?.barbershop_name || 'Barbearia'} - Serviços profissionais de barbearia. Cortes modernos, barba, tratamentos capilares e muito mais.`,
-        phone: settingsData?.phone || settingsData?.whatsapp,
-        email: settingsData?.email,
-        logo: settingsData?.logo_url,
+        logo: settingsData?.logo_url ?? undefined,
       },
       location: {
         street: locationData?.address,
