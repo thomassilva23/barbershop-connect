@@ -385,7 +385,30 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_settings: {
+        Row: {
+          barbershop_name: string | null
+          created_at: string | null
+          id: string | null
+          logo_url: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          barbershop_name?: string | null
+          created_at?: string | null
+          id?: string | null
+          logo_url?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          barbershop_name?: string | null
+          created_at?: string | null
+          id?: string | null
+          logo_url?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       check_admin_access: { Args: never; Returns: boolean }

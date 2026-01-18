@@ -1,10 +1,10 @@
-import { useSettings } from '@/hooks/useBarbershopData';
-import { Scissors, Instagram, Facebook, Phone } from 'lucide-react';
+import { usePublicSettings } from '@/hooks/useBarbershopData';
+import { Scissors, Instagram, Facebook } from 'lucide-react';
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
 import { cn } from '@/lib/utils';
 
 const Footer = () => {
-  const { data: settings } = useSettings();
+  const { data: settings } = usePublicSettings();
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.2 });
 
   return (
@@ -21,18 +21,6 @@ const Footer = () => {
             <span className="font-display text-lg font-bold text-foreground">
               {settings?.barbershop_name || 'Barbearia Premium'}
             </span>
-          </div>
-
-          <div className="flex items-center gap-6">
-            {settings?.phone && (
-              <a
-                href={`tel:${settings.phone}`}
-                className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors"
-              >
-                <Phone className="h-5 w-5" />
-                <span>{settings.phone}</span>
-              </a>
-            )}
           </div>
 
           <div className="flex items-center gap-4">

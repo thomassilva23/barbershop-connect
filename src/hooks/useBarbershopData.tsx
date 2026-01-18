@@ -76,6 +76,7 @@ export const useLocation = () => {
   });
 };
 
+// For admin pages - requires authentication
 export const useSettings = () => {
   return useQuery({
     queryKey: ['settings'],
@@ -87,6 +88,28 @@ export const useSettings = () => {
         .maybeSingle();
       if (error) throw error;
       return data;
+    },
+  });
+};
+
+// For public pages - uses the secure view that only exposes non-sensitive data
+export const usePublicSettings = () => {
+  return useQuery({
+    queryKey: ['public_settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('public_settings' as any)
+        .select('*')
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data as unknown as { 
+        id: string; 
+        barbershop_name: string; 
+        logo_url: string | null; 
+        created_at: string; 
+        updated_at: string; 
+      } | null;
     },
   });
 };

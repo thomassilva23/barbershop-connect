@@ -24,7 +24,6 @@ const Index = () => {
         description={seoData.settings.description}
         image={seoData.settings.logo}
         address={seoData.location}
-        phone={seoData.settings.phone}
         type="local_business"
       />
 
@@ -38,8 +37,6 @@ const Index = () => {
         name={seoData.settings.name}
         description={seoData.settings.description}
         image={seoData.settings.logo}
-        phone={seoData.settings.phone}
-        email={seoData.settings.email}
         address={seoData.location}
         geo={
           seoData.location.latitude && seoData.location.longitude
