@@ -132,19 +132,21 @@ export const useCollaboratorSchedules = (collaboratorId: string | null, dayOfWee
   });
 };
 
+// Uses Edge Function to check availability - prevents direct public access to appointments table
 export const useExistingAppointments = (collaboratorId: string | null, date: string) => {
   return useQuery({
     queryKey: ['appointments', collaboratorId, date],
     queryFn: async () => {
       if (!collaboratorId || !date) return [];
-      const { data, error } = await supabase
-        .from('appointments')
-        .select('appointment_time')
-        .eq('collaborator_id', collaboratorId)
-        .eq('appointment_date', date)
-        .neq('status', 'cancelled');
+      
+      const { data, error } = await supabase.functions.invoke('check-availability', {
+        body: { collaboratorId, date }
+      });
+      
       if (error) throw error;
-      return data;
+      
+      // Map the response to match expected format
+      return data?.bookedTimes?.map((time: string) => ({ appointment_time: time })) || [];
     },
     enabled: !!collaboratorId && !!date,
   });
