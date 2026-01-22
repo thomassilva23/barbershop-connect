@@ -31,9 +31,9 @@ const handler = async (req: Request): Promise<Response> => {
   const authHeader = req.headers.get("Authorization");
   const providedSecret = authHeader?.replace("Bearer ", "");
   
-  // If FUNCTION_SECRET is set, require authentication
-  // If not set, allow calls (for backward compatibility during transition)
-  if (FUNCTION_SECRET && providedSecret !== FUNCTION_SECRET) {
+  // SECURITY: Always require valid authentication - no backward compatibility mode
+  // The secret must be configured for this function to work
+  if (!FUNCTION_SECRET || providedSecret !== FUNCTION_SECRET) {
     console.warn("Unauthorized notification request - missing or invalid secret");
     return new Response(
       JSON.stringify({ error: "Unauthorized" }),
