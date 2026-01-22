@@ -65,7 +65,7 @@ const CollaboratorsSection = () => {
               )}
               style={{ transitionDelay: isVisible ? `${200 + index * 150}ms` : '0ms' }}
             >
-              <Card className="bg-background border-border hover:border-primary transition-all duration-300 group overflow-hidden">
+              <Card className="bg-background border-border hover:border-primary transition-all duration-300 group overflow-hidden h-full flex flex-col">
                 <div className="relative">
                   <div className="aspect-square overflow-hidden">
                     <img
@@ -76,7 +76,7 @@ const CollaboratorsSection = () => {
                   </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 </div>
-                <CardHeader className="text-center">
+                <CardHeader className="text-center flex-grow">
                   <CardTitle className="text-xl text-foreground font-display">
                     {collaborator.name}
                   </CardTitle>
@@ -84,7 +84,7 @@ const CollaboratorsSection = () => {
                     {collaborator.description}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="text-center">
+                <CardContent className="text-center mt-auto">
                   <Button
                     onClick={() => scrollToBooking(collaborator.id)}
                     className="bg-primary text-primary-foreground hover:bg-primary/90 gap-2"
